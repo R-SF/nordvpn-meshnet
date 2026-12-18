@@ -15,3 +15,5 @@ permissions:
 jobs:
   checks:
     uses: ./.github/workflows/validate.yml
+    secrets:
+      NORDVPN_TOKEN: ${{ secrets.NORDVPN_TOKEN }}

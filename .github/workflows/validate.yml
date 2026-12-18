@@ -62,11 +62,11 @@ jobs:
             NORDVPN_CLIENT_VERSION=${{ inputs.client_version }}
 
       - name: Skip live smoke test for pull requests
-        if: github.event_name == 'pull_request'
-        run: echo "Live Meshnet smoke test skipped for pull requests; the NordVPN token is only used by trusted publishing runs."
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: echo "Live Meshnet smoke test skipped for fork pull requests because repository secrets are unavailable to forks."
 
       - name: Login and join Meshnet
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           NORDVPN_TOKEN: ${{ secrets.NORDVPN_TOKEN }}
         run: |
@@ -105,7 +105,7 @@ jobs:
           echo "MESHNET_PUBKEY=$KEY" >> "$GITHUB_ENV"
 
       - name: Restart with saved login (repeated logins)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: |
           set -euo pipefail
 
@@ -138,7 +138,7 @@ jobs:
           echo "Restart check passed: the saved login survives repeated restarts."
 
       - name: Deregister test device
-        if: always() && github.event_name != 'pull_request'
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           if [ -z "${MESHNET_PUBKEY:-}" ]; then
             KEY=$(docker exec smoke nordvpn meshnet peer list 2>/dev/null \
@@ -152,7 +152,7 @@ jobs:
           docker exec smoke nordvpn logout || true
 
       - name: Remove device from Meshnet via API
-        if: always() && github.event_name != 'pull_request'
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           NORDVPN_TOKEN: ${{ secrets.NORDVPN_TOKEN }}
         run: |
